@@ -386,6 +386,7 @@ class CAR(Platforms):
     CarSpecs(wheelbase=3.0, steerRatio=14.35, centerToFrontRatio=0.41, tireStiffnessFactor=0.82),
     radar_dbc_dict('honda_odyssey_exl_2018_generated'),
     flags=HondaFlags.NIDEC_ALT_PCM_ACCEL | HondaFlags.HAS_ALL_DOOR_STATES,
+    rp_flags=HondaFlagsRP.NIDEC_PEDAL_DEADZONE,
   )
   HONDA_ODYSSEY_TWN = HondaNidecPlatformConfig(
     [
@@ -410,12 +411,14 @@ class CAR(Platforms):
     CarSpecs(wheelbase=2.86, centerToFrontRatio=0.428, steerRatio=16.0, tireStiffnessFactor=0.444),  # as spec
     radar_dbc_dict('acura_ilx_2016_can_generated'),
     flags=HondaFlags.NIDEC_ALT_SCM_MESSAGES | HondaFlags.HAS_ALL_DOOR_STATES,
+    rp_flags=HondaFlagsRP.NIDEC_PEDAL_DEADZONE,
   )
   HONDA_RIDGELINE = HondaNidecPlatformConfig(
     [HondaCarDocs("Honda Ridgeline 2017-26", min_steer_speed=12. * CV.MPH_TO_MS)],
     CarSpecs(wheelbase=3.18, centerToFrontRatio=0.41, steerRatio=15.59, tireStiffnessFactor=0.444),  # as spec
     radar_dbc_dict('acura_ilx_2016_can_generated'),
     flags=HondaFlags.NIDEC_ALT_SCM_MESSAGES | HondaFlags.HAS_ALL_DOOR_STATES,
+    rp_flags=HondaFlagsRP.NIDEC_PEDAL_DEADZONE,
   )
   HONDA_CIVIC = HondaNidecPlatformConfig(
     [HondaCarDocs("Honda Civic 2016-18", min_steer_speed=12. * CV.MPH_TO_MS, video="https://youtu.be/-IkImTe1NYE")],
@@ -444,6 +447,7 @@ HONDA_BOSCH_CANFD = frozenset(c for c in CAR if c.config.flags & HondaFlags.BOSC
 
 
 HONDA_NIDEC_PEDAL_TUNE = frozenset(c for c in CAR if c.config.rp_flags & HondaFlagsRP.NIDEC_PEDAL_TUNE)
+HONDA_NIDEC_PEDAL_DEADZONE = frozenset(c for c in CAR if c.config.rp_flags & HondaFlagsRP.NIDEC_PEDAL_DEADZONE)
 
 
 STEER_THRESHOLD = {
