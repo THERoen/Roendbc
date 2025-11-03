@@ -6,6 +6,8 @@ from opendbc.car.common.conversions import Conversions as CV
 from opendbc.car.docs_definitions import CarFootnote, CarHarness, CarDocs, CarParts, Column, SupportType
 from opendbc.car.fw_query_definitions import FwQueryConfig, Request, StdQueries, p16
 
+from opendbc.sunnypilot.car.honda.values_ext import HondaFlagsRP
+
 Ecu = structs.CarParams.Ecu
 VisualAlert = structs.CarControl.HUDControl.VisualAlert
 GearShifter = structs.CarState.GearShifter
@@ -419,7 +421,8 @@ class CAR(Platforms):
     [HondaCarDocs("Honda Civic 2016-18", min_steer_speed=12. * CV.MPH_TO_MS, video="https://youtu.be/-IkImTe1NYE")],
     CarSpecs(wheelbase=2.70, centerToFrontRatio=0.4, steerRatio=15.38),  # 10.93 is end-to-end spec
     radar_dbc_dict('honda_civic_touring_2016_can_generated'),
-    flags=HondaFlags.HAS_ALL_DOOR_STATES
+    flags=HondaFlags.HAS_ALL_DOOR_STATES,
+    rp_flags=HondaFlagsRP.NIDEC_PEDAL_TUNE,
   )
 
   # port extensions
@@ -428,6 +431,7 @@ class CAR(Platforms):
     CarSpecs(wheelbase=2.75, centerToFrontRatio=0.4, steerRatio=16.5),
     radar_dbc_dict('honda_clarity_hybrid_2018_can_generated'),
     flags=HondaFlags.HAS_ALL_DOOR_STATES,
+    rp_flags=HondaFlagsRP.NIDEC_PEDAL_TUNE,
   )
 
 
@@ -437,6 +441,9 @@ HONDA_BOSCH = frozenset(c for c in CAR if c.config.flags & HondaFlags.BOSCH)
 HONDA_BOSCH_ALT_RADAR = frozenset(c for c in CAR if c.config.flags & HondaFlags.BOSCH_ALT_RADAR)
 HONDA_BOSCH_RADARLESS = frozenset(c for c in CAR if c.config.flags & HondaFlags.BOSCH_RADARLESS)
 HONDA_BOSCH_CANFD = frozenset(c for c in CAR if c.config.flags & HondaFlags.BOSCH_CANFD)
+
+
+HONDA_NIDEC_PEDAL_TUNE = frozenset(c for c in CAR if c.config.rp_flags & HondaFlagsRP.NIDEC_PEDAL_TUNE)
 
 
 STEER_THRESHOLD = {
