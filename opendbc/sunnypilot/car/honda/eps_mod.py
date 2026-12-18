@@ -5,10 +5,9 @@ This file is part of sunnypilot and is licensed under the MIT License.
 See the LICENSE.md file in the root directory for more details.
 """
 
-import numpy as np
-
 from opendbc.car import structs
 from opendbc.car.honda.values import CAR
+from opendbc.roenpilot.common.numpy_fast import interp
 from opendbc.sunnypilot.car.honda.values_ext import HondaFlagsSP
 
 # Modified EPS firmware accepts larger requests than stock; the lookup maps them back to the EPS output range.
@@ -54,4 +53,4 @@ class EpsModCarController:
   def get_apply_torque(self, limited_torque: float) -> int:
     assert self.eps_mod_lookup is not None
     bp, v = self.eps_mod_lookup
-    return int(np.interp(-limited_torque * bp[-1], bp, v))
+    return int(interp(-limited_torque * bp[-1], bp, v))
