@@ -9,6 +9,7 @@ from opendbc.car.honda.carstate import CarState
 from opendbc.car.honda.radar_interface import RadarInterface
 from opendbc.car.interfaces import CarInterfaceBase
 
+from opendbc.nightstar.car.honda.clarity_angle.mode import is_unknown_angle_eps
 from opendbc.roenpilot.common.numpy_fast import interp
 from opendbc.roenpilot.common.roenpilot_variables import PEDAL_ACCEL_MAX, ISO_MAX_BP, ISO_MAX_VALS_PEDAL_ACCEL_MAX
 
@@ -259,6 +260,8 @@ class CarInterface(CarInterfaceBase):
         stock_cp.lateralTuning.pid.kpV, stock_cp.lateralTuning.pid.kiV = [[0.21], [0.07]]
 
     elif candidate == CAR.HONDA_CLARITY:
+      if is_unknown_angle_eps(car_fw):
+        stock_cp.dashcamOnly = True
       stock_cp.autoResumeSng = True
       stock_cp.minEnableSpeed = -1
       if ret.flags & HondaFlagsSP.EPS_MODIFIED:
