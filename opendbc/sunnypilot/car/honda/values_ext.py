@@ -12,12 +12,14 @@ class HondaFlagsSP(IntFlag):
   NIDEC_HYBRID = 2**0
   EPS_MODIFIED = 2**1
   HYBRID_ALT_BRAKEHOLD = 2**2
+  CLARITY_ANGLE = 2**3  # angle mode on the angle-capable EPS firmware, see clarity_angle/
 
 
 class HondaSafetyFlagsSP:
   NIDEC_HYBRID = 2**0
   GAS_INTERCEPTOR = 2**1
   CLARITY_BRAKE = 2**2
+  CLARITY_ANGLE = 2**3  
 
 
 class HondaFlagsRP(IntFlag):
