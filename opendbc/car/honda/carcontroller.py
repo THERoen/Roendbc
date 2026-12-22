@@ -10,6 +10,7 @@ from opendbc.car.honda import hondacan
 from opendbc.car.honda.values import CAR, CruiseButtons, HondaFlags, CarControllerParams
 from opendbc.car.interfaces import CarControllerBase
 
+from opendbc.nightstar.car.honda import pcm_acc
 from opendbc.nightstar.car.honda.clarity_brake import clarity_brake_command
 from opendbc.roenpilot.common.custom_functions import rate_limit_numpy_fast
 from opendbc.roenpilot.common.numpy_fast import clip, interp
@@ -156,6 +157,9 @@ class CarController(CarControllerBase, MadsCarController, GasInterceptorCarContr
     self.windfactor = 1.0 if (Params().get("HondaWindFactorParams") is None) else Params().get("HondaWindFactorParams")
     self.windfactor_before_brake = self.windfactor
     self.pitch = 0.0
+    
+    # Clarity with an interceptor: the PCM stays in ACC while openpilot is engaged (pcm_acc.py)
+    self.keep_pcm_acc = pcm_acc.qualified(CP, CP_SP)
 
   def update(self, CC, CC_SP, CS, now_nanos):
     MadsCarController.update_mads(self, self.CP, CC, CC_SP)
@@ -163,6 +167,9 @@ class CarController(CarControllerBase, MadsCarController, GasInterceptorCarContr
     hud_control = CC.hudControl
     hud_v_cruise = hud_control.setSpeed / CS.v_cruise_factor if hud_control.speedVisible else 255
     pcm_cancel_cmd = CC.cruiseControl.cancel
+    if self.keep_pcm_acc:
+      # carstate hides the PCM's ACC from openpilot in this mode, so the cancel on disengage is sent from here
+      pcm_cancel_cmd = CS.pcm_acc_active and not CC.enabled
 
     if len(CC.orientationNED) == 3:
       self.pitch = CC.orientationNED[1]
@@ -235,6 +242,9 @@ class CarController(CarControllerBase, MadsCarController, GasInterceptorCarContr
                      clip(CS.out.vEgo + 5.0, 0.0, 100.0)]
       pcm_speed = interp(gas - brake, pcm_speed_BP, pcm_speed_V)
       pcm_accel = int(clip((accel / 1.44) / max_accel, 0.0, 1.0) * self.params.NIDEC_GAS_MAX)
+
+    if self.keep_pcm_acc and CC.longActive:
+      pcm_accel = pcm_acc.hud_gas(CS.out.vEgo)
 
     if not self.CP.openpilotLongitudinalControl:
       if self.frame % 2 == 0 and not (self.CP.flags & (HondaFlags.BOSCH_RADARLESS | HondaFlags.BOSCH_CANFD)):
