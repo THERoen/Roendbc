@@ -160,6 +160,7 @@ class CarController(CarControllerBase, MadsCarController, GasInterceptorCarContr
     
     # Clarity with an interceptor: the PCM stays in ACC while openpilot is engaged (pcm_acc.py)
     self.keep_pcm_acc = pcm_acc.qualified(CP, CP_SP)
+    self.standstill_hold = pcm_acc.StandstillHold()
 
   def update(self, CC, CC_SP, CS, now_nanos):
     MadsCarController.update_mads(self, self.CP, CC, CC_SP)
@@ -178,9 +179,12 @@ class CarController(CarControllerBase, MadsCarController, GasInterceptorCarContr
     if CC.longActive:
       accel = actuators.accel
       gas, brake = compute_gas_brake(actuators.accel + hill_brake, CS.out.vEgo, self.CP)
+      if self.keep_pcm_acc:
+        brake = self.standstill_hold.update(brake, CS.out.standstill, actuators.longControlState == LongCtrlState.stopping)
     else:
       accel = 0.0
       gas, brake = 0.0, 0.0
+      self.standstill_hold.reset()
 
     # *** rate limit steer ***
     limited_torque = rate_limit_numpy_fast(actuators.torque, self.last_torque, -self.params.STEER_DELTA_DOWN * DT_CTRL,
