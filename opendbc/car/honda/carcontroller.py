@@ -147,6 +147,9 @@ class CarController(CarControllerBase, MadsCarController, GasInterceptorCarContr
     self.braking = False
     self.brake_steady = 0.
     self.brake_last = 0.
+    # How fast the brake may build, per frame. The Clarity's braking was tuned with DT_CTRL (~0.7 s to a -3.5 m/s^2
+    # request); 3x reaches it in ~0.25 s, so stops start more sharply. Release is not limited by this.
+    self.brake_rise_rate = DT_CTRL if CP.carFingerprint == CAR.HONDA_CLARITY else 3 * DT_CTRL
     self.apply_brake_last = 0
     self.last_pump_ts = 0.
     self.stopping_counter = 0
@@ -159,6 +162,13 @@ class CarController(CarControllerBase, MadsCarController, GasInterceptorCarContr
 
     self.gasfactor = 1.0 if (Params().get("HondaGasFactorParams") is None) else Params().get("HondaGasFactorParams")
     self.windfactor = 1.0 if (Params().get("HondaWindFactorParams") is None) else Params().get("HondaWindFactorParams")
+    # The Clarity keeps a wind factor of 1.0. The brake loses wind_brake * windfactor, and this learner compares the plan
+    # with aEgo ~0.5 s before the pedal answers while its brake ratchet only lets the factor climb: on a pedal Clarity
+    # it reached ~4.5 within a day, enough to cancel most of the brake at highway speed. At 1.0 the drag model matched
+    # that car's measured coast decel.
+    self.learn_windfactor = CP.carFingerprint != CAR.HONDA_CLARITY
+    if not self.learn_windfactor:
+      self.windfactor = 1.0
     self.windfactor_before_brake = self.windfactor
     self.pitch = 0.0
 
@@ -189,7 +199,7 @@ class CarController(CarControllerBase, MadsCarController, GasInterceptorCarContr
     pre_limit_brake, self.braking, self.brake_steady = actuator_hysteresis(brake, self.braking, self.brake_steady)
 
     # *** rate limit after the enable check ***
-    self.brake_last = rate_limit(pre_limit_brake, self.brake_last, -2., 3 * DT_CTRL)
+    self.brake_last = rate_limit(pre_limit_brake, self.brake_last, -2., self.brake_rise_rate)
 
     # vehicle hud display, wait for one update from 10Hz 0x304 msg
     alert_fcw, alert_steer_required = process_hud_alert(hud_control.visualAlert)
@@ -279,13 +289,14 @@ class CarController(CarControllerBase, MadsCarController, GasInterceptorCarContr
           if (not CS.out.gasPressed) and (actuators.longControlState == LongCtrlState.pid) and self.CP_SP.enableGasInterceptor:
             if gas_error != 0.0 and gas > 0.0:
               self.gasfactor = np.clip(self.gasfactor + gas_error / 150 * (gas * 4.8), 0.1, 3.0)
-            if gas_error != 0.0 and (not CS.out.brakePressed) and (CS.out.vEgo > 0.0):
-              wind_adjust = 1 + (wind_brake * 4.8) / 1000
-              self.windfactor = np.clip(self.windfactor * (wind_adjust if (gas_error > 0) else 1.0/wind_adjust), 0.1, 5.0)
-            if gas <= 0.0: # don't reduce windfactor while braking, allow increases
-              self.windfactor = max(self.windfactor, self.windfactor_before_brake)
-            else:
-              self.windfactor_before_brake = self.windfactor
+            if self.learn_windfactor:
+              if gas_error != 0.0 and (not CS.out.brakePressed) and (CS.out.vEgo > 0.0):
+                wind_adjust = 1 + (wind_brake * 4.8) / 1000
+                self.windfactor = np.clip(self.windfactor * (wind_adjust if (gas_error > 0) else 1.0/wind_adjust), 0.1, 5.0)
+              if gas <= 0.0: # don't reduce windfactor while braking, allow increases
+                self.windfactor = max(self.windfactor, self.windfactor_before_brake)
+              else:
+                self.windfactor_before_brake = self.windfactor
 
           can_sends.extend(GasInterceptorCarController.update_gas_interceptor(self, CC, CS, gas * self.gasfactor, brake, wind_brake, self.packer, self.frame))
 
@@ -324,10 +335,10 @@ class CarController(CarControllerBase, MadsCarController, GasInterceptorCarContr
     new_actuators.torqueOutputCan = apply_torque
 
     if self.frame % 6000 == 0:
-      self.param_writer.put_many({
-        "HondaGasFactorParams": self.gasfactor,
-        "HondaWindFactorParams": self.windfactor,
-      })
+      values = {"HondaGasFactorParams": self.gasfactor}
+      if self.learn_windfactor:  # leave a saved value alone on a car that does not use it
+        values["HondaWindFactorParams"] = self.windfactor
+      self.param_writer.put_many(values)
 
     self.frame += 1
     return new_actuators, can_sends
