@@ -12,8 +12,11 @@ from opendbc.sunnypilot.car.honda.values_ext import HondaFlagsSP, HondaSafetyFla
 ANGLE_MODE_PARAM = "HondaClarityAngleMode"
 ANGLE_EPS_FW = frozenset({b'39990+TRW+A020\x00\x00'})
 
-# paramsd's learned on-center ratio in the units of EPS_LINEAR_ANGLE. Panda uses it too (honda.h).
-STEER_RATIO = 17.38
+# # paramsd's learned on-center ratio in the units of EPS_LINEAR_ANGLE. Panda uses it too (honda.h). - no longer applicable to 16.5 fixed steer ratio
+# STEER_RATIO = 17.38
+# Fixed, not learned: the EPS firmware does its own steer ratio correction. paramsd locks to the same value, and panda
+# uses it too (honda.h).
+STEER_RATIO = 16.5
 
 
 def _eps_fw(car_fw) -> list[bytes]:
