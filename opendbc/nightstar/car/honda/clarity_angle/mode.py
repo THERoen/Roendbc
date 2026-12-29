@@ -12,8 +12,9 @@ from opendbc.sunnypilot.car.honda.values_ext import HondaFlagsSP, HondaSafetyFla
 ANGLE_MODE_PARAM = "HondaClarityAngleMode"
 ANGLE_EPS_FW = frozenset({b'39990+TRW+A020\x00\x00'})
 
-# paramsd's learned on-center ratio in the units of EPS_LINEAR_ANGLE. Panda uses it too (honda.h).
-STEER_RATIO = 17.38
+# # paramsd's learned on-center ratio in the units of EPS_LINEAR_ANGLE. Panda uses it too (honda.h).
+# previous line's comment no longer applicable to 16.5 fixed steer ratio from CAR.HONDA_CLARITY.config.specs.steerRatio
+# STEER_RATIO = 17.38
 
 
 def _eps_fw(car_fw) -> list[bytes]:
@@ -42,7 +43,9 @@ def initialize_angle_mode(CP: structs.CarParams, CP_SP: structs.CarParamsSP, req
   CP_SP.flags |= HondaFlagsSP.CLARITY_ANGLE.value
   CP_SP.safetyParam |= HondaSafetyFlagsSP.CLARITY_ANGLE
   CP.steerControlType = structs.CarParams.SteerControlType.angle
-  CP.steerRatio = STEER_RATIO
+  # Fixed, not learned: the EPS firmware does its own steer ratio correction. paramsd locks to the same value, and panda
+  # uses it too (honda.h).
+  CP.steerRatio = CAR.HONDA_CLARITY.config.specs.steerRatio # 16.5
   CP.maxLateralAccel = ISO_LATERAL_ACCEL  # only scales the UI's torque bar in angle mode
   CP.steerAtStandstill = True  # the EPS steers down to a stop; the sender stops at MIN_STEER_SPEED
   CP.minSteerSpeed = -1.

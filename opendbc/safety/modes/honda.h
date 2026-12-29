@@ -115,10 +115,11 @@ static void honda_clarity_angle_rx(const CANPacket_t *msg) {
 //  - the step also stays under the EPS's own jump threshold
 //  - no steering without a recent measured angle, or while the EPS reports a hard driver press
 static bool honda_clarity_angle_checks(const CANPacket_t *msg) {
-  // on-center ratio, and the more cautious slip factor of two measured cars
+  // // on-center ratio, and the more cautious slip factor of two measured cars - no longer applicable to 16.5 fixed steer ratio
+  // fixed ratio (the EPS firmware corrects steer ratio itself), and the more cautious slip factor of two measured cars
   static const AngleSteeringParams HONDA_CLARITY_STEERING_PARAMS = {
     .slip_factor = -0.00049f,
-    .steer_ratio = 17.38f,
+    .steer_ratio = 16.5f,
     .wheelbase = 2.75f,
   };
 

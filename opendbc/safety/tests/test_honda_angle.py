@@ -112,9 +112,11 @@ class HondaClarityAngleBase(test_honda.TestHondaNidecSafetyBase):
     self.assertFalse(self._tx(self._angle_msg(0)))
 
   def test_limit_numbers(self):
-    for speed, limit in ((2., 5784), (6., 3980), (11., 1031), (21., 294), (31., 158)):
+    # for speed, limit in ((2., 5784), (6., 3980), (11., 1031), (21., 294), (31., 158)):  # 17.38 limits
+    for speed, limit in ((2., 5784), (6., 3778), (11., 979), (21., 279), (31., 150)): # 16.5 limits
       self.assertEqual(limit, self._max_angle(speed), speed)
-    for speed, step in ((3., 41), (6., 40), (11., 11), (21., 3)):
+    # for speed, step in ((3., 41), (6., 40), (11., 11), (21., 3)): # 17.38 steps
+    for speed, step in ((3., 41), (6., 38), (11., 10), (21., 3)): # 16.5 steps
       self.assertEqual(step, self._max_step(speed), speed)
 
   def test_first_target_near_the_wheel(self):
